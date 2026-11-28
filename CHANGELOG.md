@@ -1,5 +1,21 @@
 # CHANGELOG.md - Apotheosis Self Affix 変更履歴 / Update History
 
+## [1.1.7] - 2026-11-28
+
+### 日本語 (Japanese)
+- **Capability 二重登録クラッシュの修正:**
+  - `ISoulHandler` への `@AutoRegisterCapability` 付与による自動登録と、`ApotheosisSelfAffix` の `RegisterCapabilitiesEvent` による手動登録が重複し、起動時（`common_setup`）に `IllegalArgumentException: Cannot register a capability implementation multiple times` でクラッシュしていた問題を修正。
+  - 重複していた `RegisterCapabilitiesEvent` リスナーを削除し、`@AutoRegisterCapability` による単一登録へ統一。
+
+---
+
+### English
+- **Fix Duplicate Capability Registration Crash:**
+  - Fixed a startup crash (`IllegalArgumentException: Cannot register a capability implementation multiple times` during `common_setup`) caused by registering `ISoulHandler` both automatically via `@AutoRegisterCapability` and manually via `RegisterCapabilitiesEvent`.
+  - Removed the redundant `RegisterCapabilitiesEvent` listener in `ApotheosisSelfAffix` so `@AutoRegisterCapability` handles registration cleanly.
+
+---
+
 ## [1.1.6] - 2026-11-28
 
 ### 日本語 (Japanese)
