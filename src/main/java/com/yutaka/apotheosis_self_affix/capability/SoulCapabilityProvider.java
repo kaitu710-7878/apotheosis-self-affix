@@ -17,7 +17,7 @@ public class SoulCapabilityProvider implements ICapabilitySerializable<CompoundT
     public static final Capability<ISoulHandler> SOUL_CAPABILITY = CapabilityManager.get(new CapabilityToken<>() {});
 
     private final ISoulHandler soulHandler;
-    private final LazyOptional<ISoulHandler> optional;
+    private LazyOptional<ISoulHandler> optional;
 
     public SoulCapabilityProvider(Runnable onChange) {
         this.soulHandler = new SoulHandler(onChange);
@@ -26,7 +26,13 @@ public class SoulCapabilityProvider implements ICapabilitySerializable<CompoundT
 
     @Override
     public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
-        return SOUL_CAPABILITY.orEmpty(cap, optional);
+        if (cap == SOUL_CAPABILITY) {
+            if (!optional.isPresent()) {
+                optional = LazyOptional.of(() -> soulHandler);
+            }
+            return optional.cast();
+        }
+        return LazyOptional.empty();
     }
 
     public void invalidate() {

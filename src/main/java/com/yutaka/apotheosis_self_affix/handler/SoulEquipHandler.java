@@ -63,7 +63,7 @@ public class SoulEquipHandler {
         if (ModConfig.AUTO_EQUIP_ON_JOIN.get()) {
             equipSoulIfCompletelyMissing(player);
         }
-        SoulAttributeManager.updateSoulAttributes(player);
+        SoulAttributeManager.updateSoulAttributes(player, true);
     }
 
     @SubscribeEvent
@@ -71,7 +71,7 @@ public class SoulEquipHandler {
         Player player = event.getEntity();
         if (player.level().isClientSide) return;
 
-        SoulAttributeManager.updateSoulAttributes(player);
+        SoulAttributeManager.updateSoulAttributes(player, true);
     }
 
     @SubscribeEvent

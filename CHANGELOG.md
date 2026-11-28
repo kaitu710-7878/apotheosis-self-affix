@@ -1,5 +1,23 @@
 # CHANGELOG.md - Apotheosis Self Affix 変更履歴 / Update History
 
+## [1.1.8] - 2026-11-28
+
+### 日本語 (Japanese)
+- **ディメンション移動時に魂が消滅・解除される不具合を修正:**
+  - ディメンション移動時（`Entity.RemovalReason.CHANGED_DIMENSION`）に Forge の `invalidateCaps()` によって `SoulCapabilityProvider` 内の `LazyOptional` が不可逆的に無効化され、移動後に `getCapability` が空を返していた問題を修正。無効化後に再取得された場合は `LazyOptional` を再生成するよう改善。
+  - クライアント側の `ClientPlayerNetworkEvent.Clone` リスナーを追加し、`LocalPlayer` 再生成時にもクライアント側 Capability の状態を引き継ぐよう対応。
+  - ディメンション移動およびリスポーン直後の安定化ウィンドウにてクライアント・サーバー間の属性・魂スロット遅延再同期を行い、パケット順序ズレによる同期漏れを防止。
+
+---
+
+### English
+- **Fix Soul Disappearing / Detaching on Dimension Change:**
+  - Fixed an issue where `LazyOptional` in `SoulCapabilityProvider` was irreversibly invalidated by Forge's `invalidateCaps()` during dimension transitions (`Entity.RemovalReason.CHANGED_DIMENSION`), causing `getCapability` to return empty afterward until relogging. `SoulCapabilityProvider` now lazily re-creates its `LazyOptional` if accessed after invalidation/revival.
+  - Added `ClientPlayerNetworkEvent.Clone` handling in `ClientEvents` to preserve client-side Soul capability state across `LocalPlayer` recreation.
+  - Added a post-transition delayed resync in `SoulAttributeManager` after dimension changes and respawns to prevent packet ordering races from dropping client sync.
+
+---
+
 ## [1.1.7] - 2026-11-28
 
 ### 日本語 (Japanese)

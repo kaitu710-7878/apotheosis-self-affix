@@ -1,6 +1,7 @@
 package com.yutaka.apotheosis_self_affix.client;
 
 import com.yutaka.apotheosis_self_affix.ApotheosisSelfAffix;
+import com.yutaka.apotheosis_self_affix.capability.SoulCapabilityProvider;
 import com.yutaka.apotheosis_self_affix.client.screen.SoulScreen;
 import com.yutaka.apotheosis_self_affix.network.ModPacketHandler;
 import com.yutaka.apotheosis_self_affix.network.OpenSoulMenuPacket;
@@ -8,9 +9,10 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.client.event.ScreenEvent;
@@ -38,6 +40,21 @@ public class ClientEvents {
 
     @Mod.EventBusSubscriber(modid = ApotheosisSelfAffix.MODID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.FORGE)
     public static class ForgeBusEvents {
+
+        @SubscribeEvent
+        public static void onClientPlayerClone(ClientPlayerNetworkEvent.Clone event) {
+            LocalPlayer oldPlayer = event.getOldPlayer();
+            LocalPlayer newPlayer = event.getNewPlayer();
+            if (oldPlayer == null || newPlayer == null) return;
+
+            oldPlayer.reviveCaps();
+            oldPlayer.getCapability(SoulCapabilityProvider.SOUL_CAPABILITY).ifPresent(oldHandler -> {
+                newPlayer.getCapability(SoulCapabilityProvider.SOUL_CAPABILITY).ifPresent(newHandler -> {
+                    newHandler.deserializeNBT(oldHandler.serializeNBT());
+                });
+            });
+            oldPlayer.invalidateCaps();
+        }
 
         @SubscribeEvent
         public static void onKeyInput(InputEvent.Key event) {

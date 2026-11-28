@@ -39,11 +39,13 @@ public class SoulAttributeManager {
         final int soulFingerprint;
         final Multimap<Attribute, AttributeModifier> appliedModifiers;
         int fastCheckTicksRemaining;
+        boolean needsPostTransitionResync;
 
-        AppliedSoulState(int soulFingerprint, Multimap<Attribute, AttributeModifier> appliedModifiers, int fastCheckTicksRemaining) {
+        AppliedSoulState(int soulFingerprint, Multimap<Attribute, AttributeModifier> appliedModifiers, int fastCheckTicksRemaining, boolean needsPostTransitionResync) {
             this.soulFingerprint = soulFingerprint;
             this.appliedModifiers = appliedModifiers;
             this.fastCheckTicksRemaining = fastCheckTicksRemaining;
+            this.needsPostTransitionResync = needsPostTransitionResync;
         }
     }
 
@@ -52,6 +54,14 @@ public class SoulAttributeManager {
      * directly to the player's AttributeMap as transient modifiers.
      */
     public static void updateSoulAttributes(Player player) {
+        updateSoulAttributes(player, false);
+    }
+
+    /**
+     * Re-calculates and applies attribute modifiers from the player's Soul slot,
+     * optionally scheduling a delayed post-transition resync for dimension changes/respawns.
+     */
+    public static void updateSoulAttributes(Player player, boolean schedulePostTransitionResync) {
         if (player == null || player.level().isClientSide) {
             return;
         }
@@ -100,7 +110,7 @@ public class SoulAttributeManager {
             player.setHealth(player.getMaxHealth());
         }
 
-        APPLIED_STATES.put(playerId, new AppliedSoulState(computeSoulFingerprint(soul), applied, 40));
+        APPLIED_STATES.put(playerId, new AppliedSoulState(computeSoulFingerprint(soul), applied, 40, schedulePostTransitionResync));
 
         // 4. Sync equipped soul stack to client
         if (player instanceof ServerPlayer serverPlayer) {
@@ -129,6 +139,13 @@ public class SoulAttributeManager {
         boolean shouldCheck;
         if (state.fastCheckTicksRemaining > 0) {
             state.fastCheckTicksRemaining--;
+            // Perform a single delayed resync a few ticks after dimension change/respawn
+            // so client-side LocalPlayer replacement never misses the attribute/soul sync.
+            if (state.needsPostTransitionResync && state.fastCheckTicksRemaining == 35) {
+                state.needsPostTransitionResync = false;
+                updateSoulAttributes(player, false);
+                return;
+            }
             // Check every 5 ticks during initial post-join/respawn stabilization window
             shouldCheck = (state.fastCheckTicksRemaining % 5 == 0);
         } else {
