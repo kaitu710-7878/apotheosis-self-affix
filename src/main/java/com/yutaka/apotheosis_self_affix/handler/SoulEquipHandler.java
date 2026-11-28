@@ -5,12 +5,15 @@ import com.yutaka.apotheosis_self_affix.capability.ISoulHandler;
 import com.yutaka.apotheosis_self_affix.capability.SoulCapabilityProvider;
 import com.yutaka.apotheosis_self_affix.config.ModConfig;
 import com.yutaka.apotheosis_self_affix.manager.SoulAttributeManager;
-import com.yutaka.apotheosis_self_affix.util.SoulAffixHelper;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.AttachCapabilitiesEvent;
+import net.minecraftforge.event.OnDatapackSyncEvent;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -18,14 +21,17 @@ import net.minecraftforge.fml.common.Mod;
 public class SoulEquipHandler {
 
     /**
-     * Attaches the dedicated Soul Capability to every player.
+     * Attaches the dedicated Soul Capability to every player with proper invalidation lifecycle.
      */
     @SubscribeEvent
     public static void onAttachCapabilities(AttachCapabilitiesEvent<Entity> event) {
         if (event.getObject() instanceof Player player) {
             if (!event.getCapabilities().containsKey(SoulCapabilityProvider.IDENTIFIER)) {
-                event.addCapability(SoulCapabilityProvider.IDENTIFIER,
-                        new SoulCapabilityProvider(() -> SoulAttributeManager.updateSoulAttributes(player)));
+                SoulCapabilityProvider provider = new SoulCapabilityProvider(
+                        () -> SoulAttributeManager.updateSoulAttributes(player)
+                );
+                event.addCapability(SoulCapabilityProvider.IDENTIFIER, provider);
+                event.addListener(provider::invalidate);
             }
         }
     }
@@ -39,6 +45,14 @@ public class SoulEquipHandler {
             equipSoulIfCompletelyMissing(player);
         }
         SoulAttributeManager.updateSoulAttributes(player);
+    }
+
+    @SubscribeEvent
+    public static void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        Player player = event.getEntity();
+        if (player.level().isClientSide) return;
+
+        SoulAttributeManager.onPlayerLogout(player);
     }
 
     @SubscribeEvent
@@ -58,6 +72,32 @@ public class SoulEquipHandler {
         if (player.level().isClientSide) return;
 
         SoulAttributeManager.updateSoulAttributes(player);
+    }
+
+    @SubscribeEvent
+    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) return;
+        Player player = event.player;
+        if (player.level().isClientSide) return;
+
+        SoulAttributeManager.tickSync(player);
+    }
+
+    @SubscribeEvent
+    public static void onDatapackSync(OnDatapackSyncEvent event) {
+        ServerPlayer target = event.getPlayer();
+        if (target != null) {
+            SoulAttributeManager.updateSoulAttributes(target);
+        } else {
+            for (ServerPlayer player : event.getPlayerList().getPlayers()) {
+                SoulAttributeManager.updateSoulAttributes(player);
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void onServerStopping(ServerStoppingEvent event) {
+        SoulAttributeManager.clearAllCaches();
     }
 
     @SubscribeEvent
@@ -103,6 +143,9 @@ public class SoulEquipHandler {
                 });
             }
         }
+
+        // Force re-sync of attributes on the newly cloned player entity
+        SoulAttributeManager.invalidatePlayerCache(player);
     }
 
     /**

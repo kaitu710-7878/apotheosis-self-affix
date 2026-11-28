@@ -26,10 +26,11 @@ public class SoulCapabilityProvider implements ICapabilitySerializable<CompoundT
 
     @Override
     public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
-        if (cap == SOUL_CAPABILITY) {
-            return optional.cast();
-        }
-        return LazyOptional.empty();
+        return SOUL_CAPABILITY.orEmpty(cap, optional);
+    }
+
+    public void invalidate() {
+        optional.invalidate();
     }
 
     @Override

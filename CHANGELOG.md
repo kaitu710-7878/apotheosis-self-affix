@@ -1,5 +1,41 @@
 # CHANGELOG.md - Apotheosis Self Affix 変更履歴 / Update History
 
+## [1.1.6] - 2026-11-28
+
+### 日本語 (Japanese)
+- **Forge Capability の正規登録とライフサイクル修正:**
+  - `ISoulHandler` に `@AutoRegisterCapability` を付与し、`RegisterCapabilitiesEvent` での明示的登録を追加。
+  - `SoulCapabilityProvider` に Forge 標準の `SOUL_CAPABILITY.orEmpty(...)` と `invalidate()` ライフサイクル処理を実装し、`AttachCapabilitiesEvent` でリスナー登録を行うよう修正。
+- **属性モディファイア管理ロジックのバグ修正と汎用互換性向上 (`SoulAttributeManager`):**
+  - モディファイア名のプレフィックス不一致（`"Soul Affix:"` と `"Soul Affix Unified:"`）により古いモディファイアが削除されなかったバグを修正し、旧プレフィックスの残骸も含めて確実にクリーンアップするよう改善。
+  - 同期属性（`getSyncableAttributes()`）のみを走査していた制限を撤廃し、プレイヤーごとの適用状態追跡＋バニラ標準 `AttributeMap` API（`addTransientAttributeModifiers` / `removeAttributeModifiers`）および全登録属性スイープへ移行。非同期なMOD追加属性にも対応。
+  - サーバー側 `PlayerTickEvent` による軽量な整合性チェックと自動再同期、および `OnDatapackSyncEvent` / `PlayerEvent.Clone` での再同期を導入。他MODによるログイン・リスポーン・ディメンション移動後の属性リセットや外部NBT変更が発生しても自動的に恩恵を維持・復元。
+  - 最大体力減少時に現在体力が最大体力を超過しないようクランプ処理を追加。
+- **アフィックス抽出・効果発火ロジックの汎用化と堅牢化 (`SoulAffixHelper` / `SoulAffixEventHandler` / `DurableAffixMixin`):**
+  - 属性抽出の優先順位を見直し、武器・防具全10カテゴリ（剣・斧・弓・クロスボウ・トライデント・ヘルメット・チェストプレート・レギンス・ブーツ・盾）の代表スタックを用いた正規 `Affix.addModifiers(...)` API 呼び出しを最優先化（フォールバックとして `AttributeAffix` 内部マップ参照を維持）。これにより、カスタムサブクラスや他MODによる `addModifiers` 拡張・スケーリングを汎用的に反映可能に。
+  - `AffixHelper.hasAffixes` のみに依存せず、NBTフォールバックを含む `hasAffixesSafe` / `getAffixesSafe` による一貫した判定へ統一。
+  - `getEffectiveRarity` の `prev()` 探索から固定10回上限を撤廃し、循環検出付き全探索へ改善。多数のカスタムレアリティが存在する環境での互換性を向上。
+  - 決定論的で衝突しない UUID 生成（`UUID.nameUUIDFromBytes`）、`NaN` / `Infinity` 数値ガード、`DurableAffix` の安全なフォールバック呼び出しを追加。
+
+---
+
+### English
+- **Proper Forge Capability Registration & Lifecycle Management:**
+  - Annotated `ISoulHandler` with `@AutoRegisterCapability` and explicitly registered it via `RegisterCapabilitiesEvent`.
+  - Updated `SoulCapabilityProvider` to use Forge's standard `SOUL_CAPABILITY.orEmpty(...)` idiom and added proper `invalidate()` listener registration in `AttachCapabilitiesEvent`.
+- **Attribute Modifier Management Bug Fixes & General Compatibility Improvements (`SoulAttributeManager`):**
+  - Fixed a modifier name prefix mismatch (`"Soul Affix:"` vs `"Soul Affix Unified:"`) that prevented stale modifiers from being removed, and added cleanup for legacy modifier prefixes.
+  - Replaced `getSyncableAttributes()`-only sweeping with per-player tracked modifier state, standard vanilla `AttributeMap` APIs (`addTransientAttributeModifiers` / `removeAttributeModifiers`), and full registered attribute cleanup, supporting non-syncable modded attributes as well.
+  - Added lightweight server-side `PlayerTickEvent` integrity verification and `OnDatapackSyncEvent` / `PlayerEvent.Clone` resynchronization so Soul bonuses are automatically preserved and restored even if other mods reset or rebuild attributes after join, respawn, or dimension changes.
+  - Added safe health clamping when Max Health decreases below current health.
+- **Generalized & Hardened Affix Extraction and Event Execution (`SoulAffixHelper` / `SoulAffixEventHandler` / `DurableAffixMixin`):**
+  - Reordered attribute extraction to prioritize the standard `Affix.addModifiers(...)` API across all 10 weapon and armor category probes (sword, heavy weapon, bow, crossbow, trident, helmet, chestplate, leggings, boots, shield), keeping direct `AttributeAffix` field lookup as a fallback. This generically preserves custom affix subclasses and third-party mixins modifying `addModifiers`.
+  - Unified affix presence checks across all event handlers and tooltips to use `getAffixesSafe` / `hasAffixesSafe` with NBT fallback instead of relying solely on `AffixHelper.hasAffixes`.
+  - Replaced the fixed 10-step cap in `getEffectiveRarity`'s `prev()` traversal with cycle-safe full traversal for environments with many custom rarity tiers.
+  - Switched to collision-free deterministic UUID generation (`UUID.nameUUIDFromBytes`), added `NaN`/`Infinity` finite guards, and hardened `DurableAffix` invocations with effective-rarity fallback.
+
+---
+
 ## [1.1.5] - 2026-11-05
 
 ### 日本語 (Japanese)

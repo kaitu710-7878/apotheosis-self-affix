@@ -1,5 +1,6 @@
 package com.yutaka.apotheosis_self_affix;
 
+import com.yutaka.apotheosis_self_affix.capability.ISoulHandler;
 import com.yutaka.apotheosis_self_affix.command.SoulCommand;
 import com.yutaka.apotheosis_self_affix.config.ModConfig;
 import com.yutaka.apotheosis_self_affix.item.SoulItem;
@@ -10,6 +11,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.Item;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.common.capabilities.RegisterCapabilitiesEvent;
 import net.minecraftforge.common.extensions.IForgeMenuType;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -45,6 +47,7 @@ public class ApotheosisSelfAffix {
         MENUS.register(modBus);
 
         modBus.addListener(this::setup);
+        modBus.addListener(this::onRegisterCapabilities);
 
         MinecraftForge.EVENT_BUS.addListener(this::onRegisterCommands);
 
@@ -62,6 +65,10 @@ public class ApotheosisSelfAffix {
             SOUL_CATEGORY = LootCategory.register(null, "soul", stack -> stack.is(SOUL.get()), noSlots);
             LOGGER.info("Registered LootCategory 'soul' with no vanilla equipment slots for Apotheosis Self Affix.");
         });
+    }
+
+    private void onRegisterCapabilities(final RegisterCapabilitiesEvent event) {
+        event.register(ISoulHandler.class);
     }
 
     private void onRegisterCommands(RegisterCommandsEvent event) {

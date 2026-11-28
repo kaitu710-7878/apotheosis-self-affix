@@ -116,7 +116,7 @@ public class SoulItem extends Item {
         }
 
         // Render dedicated Soul Slot attribute modifiers directly
-        if (AffixHelper.hasAffixes(stack) || sockets > 0) {
+        if (SoulAffixHelper.hasAffixesOrSockets(stack)) {
             Multimap<Attribute, AttributeModifier> modifiers = SoulAffixHelper.getSoulAttributeModifiers(stack, DUMMY_UUID);
             if (!modifiers.isEmpty()) {
                 tooltips.add(Component.empty());
@@ -153,6 +153,6 @@ public class SoulItem extends Item {
 
     @Override
     public boolean isFoil(ItemStack stack) {
-        return super.isFoil(stack) || AffixHelper.hasAffixes(stack);
+        return super.isFoil(stack) || SoulAffixHelper.hasAffixesSafe(stack);
     }
 }

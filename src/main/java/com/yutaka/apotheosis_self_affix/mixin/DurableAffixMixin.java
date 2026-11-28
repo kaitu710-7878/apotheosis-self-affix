@@ -2,6 +2,7 @@ package com.yutaka.apotheosis_self_affix.mixin;
 
 import com.yutaka.apotheosis_self_affix.config.ModConfig;
 import com.yutaka.apotheosis_self_affix.item.SoulItem;
+import com.yutaka.apotheosis_self_affix.util.SoulAffixHelper;
 import dev.shadowsoffire.apotheosis.adventure.affix.effect.DurableAffix;
 import dev.shadowsoffire.apotheosis.adventure.loot.LootRarity;
 import net.minecraft.ChatFormatting;
@@ -20,7 +21,7 @@ public class DurableAffixMixin {
     private void getDescriptionForSoul(ItemStack stack, LootRarity rarity, float level, CallbackInfoReturnable<MutableComponent> cir) {
         if (stack.getItem() instanceof SoulItem) {
             DurableAffix affix = (DurableAffix) (Object) this;
-            float durabilityBonus = affix.getDurabilityBonusPercentage(stack, rarity, level, null);
+            float durabilityBonus = SoulAffixHelper.getSafeDurabilityBonus(affix, stack, rarity, level);
             float xpBonus = (float) (durabilityBonus * 100.0f * ModConfig.DURABLE_XP_MULTIPLIER.get());
             String formatted = String.format("%.1f", xpBonus);
             cir.setReturnValue(Component.translatable("affix.apotheosis_self_affix.durable_xp_substitute", formatted).withStyle(ChatFormatting.GREEN));
@@ -31,7 +32,7 @@ public class DurableAffixMixin {
     private void getAugmentingTextForSoul(ItemStack stack, LootRarity rarity, float level, CallbackInfoReturnable<Component> cir) {
         if (stack.getItem() instanceof SoulItem) {
             DurableAffix affix = (DurableAffix) (Object) this;
-            float durabilityBonus = affix.getDurabilityBonusPercentage(stack, rarity, level, null);
+            float durabilityBonus = SoulAffixHelper.getSafeDurabilityBonus(affix, stack, rarity, level);
             float xpBonus = (float) (durabilityBonus * 100.0f * ModConfig.DURABLE_XP_MULTIPLIER.get());
             String formatted = String.format("%.1f", xpBonus);
             cir.setReturnValue(Component.translatable("affix.apotheosis_self_affix.durable_xp_substitute", formatted).withStyle(ChatFormatting.GREEN));
